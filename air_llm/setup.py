@@ -3,14 +3,14 @@ import setuptools
 from setuptools.command.install import install
 import subprocess
 
-# upgrade transformers to latest version to avoid "`rope_scaling` must be a dictionary with two fields" error
+# upgrade dependencies to latest versions for 2026 compatibility
 class PostInstallCommand(install):
     def run(self):
         install.run(self)
         try:
-            subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", "transformers"])
+            subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", "transformers", "optimum", "accelerate", "sentencepiece"])
         except subprocess.CalledProcessError:
-            print("Warning: Unable to upgrade transformers package. Please upgrade manually.")
+            print("Warning: Unable to upgrade packages. Please upgrade manually.")
 
 # Windows uses a different default encoding (use a consistent encoding)
 with open("README.md", "r", encoding="utf-8") as fh:
@@ -29,12 +29,13 @@ setuptools.setup(
     install_requires=[
         'tqdm',
         'torch',
-        'transformers',
+        'transformers>=4.49',
         'accelerate',
         'safetensors',
-        'optimum',
+        'optimum>=2.0.0',
         'huggingface-hub',
         'scipy',
+        'sentencepiece',
         #'bitsandbytes' set it to optional to support fallback when not installable
     ],
     cmdclass={
