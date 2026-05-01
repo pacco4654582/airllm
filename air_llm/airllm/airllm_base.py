@@ -15,7 +15,14 @@ from transformers.quantizers import AutoHfQuantizer, HfQuantizer
 
 from .profiler import LayeredProfiler
 
-from optimum.bettertransformer import BetterTransformer
+try:
+    from optimum.bettertransformer import BetterTransformer
+    bettertransformer_available = True
+    print('>>>> BetterTransformer available')
+except (ImportError, ModuleNotFoundError, RuntimeError) as e:
+    BetterTransformer = None
+    bettertransformer_available = False
+    print(f'>>>> BetterTransformer not available: {e}')
 
 from .utils import clean_memory, load_layer, \
     find_or_create_local_splitted_path
@@ -176,7 +183,7 @@ class AirLLMBaseModel(GenerationMixin):
             return AutoTokenizer.from_pretrained(self.model_local_path, trust_remote_code=True)
 
     def get_use_better_transformer(self):
-        return True
+        return bettertransformer_available
 
     def init_model(self):
 
@@ -189,7 +196,7 @@ class AirLLMBaseModel(GenerationMixin):
                 with init_empty_weights():
                     self.model = AutoModelForCausalLM.from_config(self.config, trust_remote_code=True)
                     self.model = BetterTransformer.transform(self.model)  # enable flash attention
-            except ValueError as ve:
+            except (ValueError, RuntimeError) as ve:
                 del self.model
                 clean_memory()
                 self.model = None
@@ -205,7 +212,7 @@ class AirLLMBaseModel(GenerationMixin):
                         self.model = AutoModelForCausalLM.from_config(self.config, attn_implementation="sdpa", trust_remote_code=True)
                     print(f"attn imp: {type(self.model.model.layers[3].self_attn)}")
 
-                except TypeError as ve:
+                except (TypeError, AttributeError) as ve:
                     del self.model
                     clean_memory()
                     self.model = None
